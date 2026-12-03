@@ -1,4 +1,5 @@
 #include <chrono>
+#include <csignal>
 #include <cstdio>
 #include <iostream>
 #include <vector>
@@ -84,48 +85,45 @@ static void MountControl(std::stop_token stop)
             mount_status.valid = valid;
         }
     }
-}
 
-static void CameraControl(std::stop_token stop)
-{
-    Camera camera{"/dev/video3"};
+    mount.disable();
 
-    if (camera.init() != 0)
     {
-        std::cout << "Failed to initialize the Camera." << std::endl;
-        return;
-    }
-
-    if (camera.startCapture() != 0)
-    {
-        std::cout << "Failed to start Camera capture." << std::endl;
-        return;
-    }
-
-    std::vector<uint8_t> frame;
-    uint64_t frame_id = 0;
-    while (!stop.stop_requested())
-    {
-        if (!camera.waitForFrame(frame_id, frame, frame_id, 200))
-        {
-            if (!camera.isStreaming())
-            {
-                std::cout << "Camera capture stopped." << std::endl;
-                return;
-            }
-            continue;
-        }
-
+        std::lock_guard<std::mutex> lock(mount_status.mutex);
+        mount_status.valid = false;
     }
 }
 
 int main(int argc, char **argv)
 {
-    std::jthread mountControlThread(MountControl);
-    std::jthread cameraControlThread(CameraControl);
+    sigset_t signals;
+    sigemptyset(&signals);
+    sigaddset(&signals, SIGINT);
+    sigaddset(&signals, SIGTERM);
+    pthread_sigmask(SIG_BLOCK, &signals, nullptr);
 
-    while (true)
+    Camera camera{"/dev/video3"};
+
+    if (camera.init() != 0)
     {
-        std::this_thread::sleep_for(1s);
+        std::cout << "Failed to initialize the Camera." << std::endl;
+        return 1;
     }
+
+    if (camera.startCapture() != 0)
+    {
+        std::cout << "Failed to start Camera capture." << std::endl;
+        return 1;
+    }
+
+    std::jthread mountControlThread(MountControl);
+
+    int sig = 0;
+    sigwait(&signals, &sig);
+    std::cout << "Received signal " << sig << ", shutting down." << std::endl;
+
+    mountControlThread.request_stop();
+    mountControlThread.join();
+
+    return 0;
 }
