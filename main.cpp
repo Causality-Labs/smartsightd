@@ -74,8 +74,17 @@ static void MountControl(std::stop_token stop)
         float cur_pan = 0.0f;
         float cur_tilt = 0.0f;
         bool enabled = false;
-        bool valid = mount.getPos(cur_pan, cur_tilt) == Status::Ok &&
-                     mount.isEnabled(enabled) == Status::Ok;
+        bool valid = true;
+
+        if (mount.getPos(cur_pan, cur_tilt) != Status::Ok)
+        {
+            valid = false;
+        }
+
+        if (mount.isEnabled(enabled) != Status::Ok)
+        {
+            valid = false;
+        }
 
         {
             std::lock_guard<std::mutex> lock(mount_status.mutex);
