@@ -15,10 +15,10 @@ typedef struct
     float pan_deg;
     float tilt_deg;
     std::mutex mutex;
-} latest_position_t;
+} mount_target_t;
 
-latest_position_t shared_pos_data = { .pan_deg  = PanTiltMount::PAN_HOME_DEG,
-                                      .tilt_deg = PanTiltMount::TILT_HOME_DEG };
+mount_target_t mount_target = { .pan_deg  = PanTiltMount::PAN_HOME_DEG,
+                                .tilt_deg = PanTiltMount::TILT_HOME_DEG };
 
 static void MountControl(std::stop_token stop)
 {
@@ -47,9 +47,9 @@ static void MountControl(std::stop_token stop)
     while (!stop.stop_requested())
     {
         {
-            std::lock_guard<std::mutex> lock(shared_pos_data.mutex);
-            pan_deg = shared_pos_data.pan_deg;
-            tilt_deg = shared_pos_data.tilt_deg;
+            std::lock_guard<std::mutex> lock(mount_target.mutex);
+            pan_deg = mount_target.pan_deg;
+            tilt_deg = mount_target.tilt_deg;
         }
 
         if (mount.moveTo(pan_deg, tilt_deg) != Status::Ok)
@@ -112,7 +112,7 @@ int main(int argc, char **argv)
     std::jthread cameraControlThread(CameraControl);
 
     // Placeholder: later this is where the UI/server loop runs
-    // and writes shared_pos_data.
+    // and writes mount_target.
     while (true)
     {
         std::this_thread::sleep_for(1s);
