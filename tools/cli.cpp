@@ -485,3 +485,34 @@ int main(int argc, char *argv[])
 
     return runTrace(mount, *trace, loops);
 }
+
+// Capture about 3 seconds of frames and print each frame's ID and size.
+// IDs should rise by about 30 per second; gaps mean dropped frames.
+// static int testCamera(Camera &cam)
+// {
+//     if (cam.init() < 0)
+//     {
+//         perror("Failed to initialize the camera");
+//         return -1;
+//     }
+
+//     if (cam.startCapture() < 0)
+//     {
+//         perror("Failed to start camera capture");
+//         return -1;
+//     }
+
+//     std::vector<uint8_t> jpeg;
+//     uint64_t id = 0;
+
+//     for (int i = 0; i < 90; i++)
+//     {
+//         if (cam.waitForFrame(id, jpeg, id, 1000))
+//             std::cout << "frame " << id << ": " << jpeg.size() << " bytes" << std::endl;
+//         else
+//             std::cout << "no frame (timeout or capture stopped)" << std::endl;
+//     }
+
+//     cam.stopCapture();
+//     return 0;
+// }

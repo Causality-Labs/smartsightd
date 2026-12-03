@@ -5,7 +5,7 @@
 ```bash
 cmake -S . -B build
 cmake --build build
-./build/pan-tilt-cli
+./build/tools/pan-tilt-cli
 ```
 
 ## Build (aarch64 cross-compile)
@@ -17,7 +17,7 @@ cmake -S . -B build-aarch64 --toolchain cmake/toolchain-aarch64-linux-gnu.cmake
 cmake --build build-aarch64
 ```
 
-The binary is `build-aarch64/pan-tilt-cli`. Copy it to the target to run it.
+The binary is `build-aarch64/tools/pan-tilt-cli`. Copy it to the target to run it.
 
 ## Clean
 
