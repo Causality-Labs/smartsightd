@@ -20,6 +20,17 @@ typedef struct
 mount_target_t mount_target = { .pan_deg  = PanTiltMount::PAN_HOME_DEG,
                                 .tilt_deg = PanTiltMount::TILT_HOME_DEG };
 
+typedef struct
+{
+    float pan_deg;
+    float tilt_deg;
+    bool enabled;
+    bool valid;
+    std::mutex mutex;
+} mount_status_t;
+
+mount_status_t mount_status = {};
+
 static void MountControl(std::stop_token stop)
 {
     PanTiltMount mount{"/dev/rpmsg0"};
@@ -59,14 +70,19 @@ static void MountControl(std::stop_token stop)
 
         std::this_thread::sleep_for(50ms);
 
-        float cur_pan;
-        float cur_tilt;
-        if (mount.getPos(cur_pan, cur_tilt) == Status::Ok)
+        float cur_pan = 0.0f;
+        float cur_tilt = 0.0f;
+        bool enabled = false;
+        bool valid = mount.getPos(cur_pan, cur_tilt) == Status::Ok &&
+                     mount.isEnabled(enabled) == Status::Ok;
+
         {
-            // feed back to the UI
+            std::lock_guard<std::mutex> lock(mount_status.mutex);
+            mount_status.pan_deg = cur_pan;
+            mount_status.tilt_deg = cur_tilt;
+            mount_status.enabled = enabled;
+            mount_status.valid = valid;
         }
-
-
     }
 }
 
@@ -90,7 +106,6 @@ static void CameraControl(std::stop_token stop)
     uint64_t frame_id = 0;
     while (!stop.stop_requested())
     {
-        // Sleeps until a new frame arrives (or 200 ms pass, so stop is checked)
         if (!camera.waitForFrame(frame_id, frame, frame_id, 200))
         {
             if (!camera.isStreaming())
@@ -101,8 +116,6 @@ static void CameraControl(std::stop_token stop)
             continue;
         }
 
-        // frame now holds one MJPEG (JPEG) image
-        // send to the UI
     }
 }
 
@@ -111,8 +124,6 @@ int main(int argc, char **argv)
     std::jthread mountControlThread(MountControl);
     std::jthread cameraControlThread(CameraControl);
 
-    // Placeholder: later this is where the UI/server loop runs
-    // and writes mount_target.
     while (true)
     {
         std::this_thread::sleep_for(1s);

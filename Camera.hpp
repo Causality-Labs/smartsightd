@@ -33,7 +33,6 @@ public:
     bool waitForFrame(uint64_t last_id, std::vector<uint8_t> &out,
                       uint64_t &frame_id, int timeout_ms);
 
-    // False once capture has stopped or the capture thread hit an error
     bool isStreaming() const { return m_streaming; }
 
 private:
